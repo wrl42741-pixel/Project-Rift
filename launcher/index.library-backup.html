@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project PARADOX Launcher</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;overflow:hidden;background:linear-gradient(180deg,rgba(5,10,22,.2),rgba(5,10,22,.92)),url('background.jpg') center/cover no-repeat,#101522;color:white;font-family:Arial,sans-serif}
+.brand{position:absolute;top:34px;left:42px;font-size:25px;font-weight:900;letter-spacing:3px;text-shadow:0 2px 12px #000}
+.subtitle{position:absolute;top:72px;left:44px;color:#c6d1e5;font-size:12px;letter-spacing:4px}
+nav{position:absolute;right:12px;top:50%;transform:translateY(-50%);height:95vh;width:115px;display:flex;flex-direction:column;align-items:center;gap:22px;padding:26px 8px;background:rgba(10,16,30,.86);border:1px solid rgba(180,205,255,.25);border-radius:14px;box-shadow:0 10px 40px #0008;backdrop-filter:blur(12px)}
+nav .nav-bottom{margin-top:auto}nav .nav-spacer{flex:1 1 auto;min-height:0}.nav-item{color:#d9e4f7;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex-shrink:0;min-width:max-content;font-size:14px;font-weight:700;white-space:nowrap;transition:color .15s,transform .15s}
+.nav-item:hover,.nav-item.active{color:#fff;transform:translateY(-2px)}
+.nav-item.active:after{content:"";height:3px;width:28px;background:#65b8ff;border-radius:3px}
+.nav-item svg{width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:650px){nav{right:8px;width:100px;height:92vh;gap:18px;padding:20px 6px}.nav-item{font-size:10px}.nav-item svg{width:27px;height:27px}.sidebar-avatar{width:38px;height:38px}}
+
+.settings-panel{display:none;position:fixed;inset:0;width:100%;height:100%;max-height:none;overflow:auto;padding:55px 8vw;background:#777;color:white;border:0;border-radius:0;transform:none;backdrop-filter:none;box-shadow:none;z-index:5}
+.settings-panel h1{max-width:900px;margin:0 auto 8px;font-size:32px;letter-spacing:2px}
+.settings-subtitle{max-width:900px;margin:0 auto 22px;color:#eeeeee;font-size:13px}
+.setting-row{max-width:900px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 2px;border-bottom:1px solid #ffffff45}
+.setting-name{font-size:15px;font-weight:700}
+.setting-description{font-size:12px;color:#9eacc2;margin-top:5px}
+.switch{position:relative;display:inline-block;width:48px;height:26px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch-track{position:absolute;inset:0;background:#454d5b;border-radius:20px;cursor:pointer;transition:.2s}
+.switch-track:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked+.switch-track{background:#398cff}
+.switch input:checked+.switch-track:before{transform:translateX(22px)}
+.switch input:focus-visible+.switch-track{outline:2px solid white;outline-offset:3px}
+body.settings-open .brand,body.settings-open .subtitle,body.settings-open nav,body.settings-open #discord-user{display:none!important}body.settings-open{background:#777!important;overflow:auto}.settings-back{display:block;max-width:900px;margin:0 auto 28px;padding:10px 16px;border:1px solid #ffffff70;border-radius:7px;background:#555;color:white;font-weight:bold;cursor:pointer}@media(max-width:650px){.settings-panel{padding:30px 22px}.setting-name{font-size:13px}}
+
+
+/* Full settings layout */
+.settings-panel{display:none;position:fixed;inset:0;width:100%;height:100%;max-height:none;overflow:auto;padding:18px 94px 22px 20px;background:linear-gradient(145deg,#252a31,#101318 65%,#090c11);color:#fff;border:0;border-radius:0;transform:none;z-index:5}
+body.settings-open{background:#101318!important;overflow:auto}
+body.settings-open .brand,body.settings-open .subtitle{display:none!important}
+body.settings-open nav{display:flex!important;z-index:8}
+body.settings-open #discord-user{display:none!important}
+.rift-settings{max-width:1600px;margin:auto}
+.settings-heading{text-align:right;font-size:14px;font-weight:bold;margin:28px 8px 16px}
+.settings-heading span,.settings-card h3 span{display:inline-block;width:3px;height:13px;background:#28a9ff;margin-left:5px}
+.account-card,.settings-card{background:linear-gradient(120deg,#ffffff12,#ffffff08);border:1px solid #ffffff20;border-radius:16px;box-shadow:0 8px 24px #0005}
+.account-card{height:100px;display:flex;align-items:center;gap:16px;padding:16px;margin-bottom:14px}
+.account-info{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:bold}
+.account-info small{font-size:11px;color:#c2c8d1;font-weight:normal}
+.account-info .online-status{color:#49d68b}
+.account-card img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #ffffff35}
+.settings-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.settings-card{min-height:460px;padding:18px}
+.settings-card h3{text-align:right;font-size:14px;margin:0 0 20px}
+.resolution-card select{width:100%;padding:12px;background:#182735;color:#54baff;border:1px solid #31516a;border-radius:10px;font-weight:bold}
+.resolution-label,.build-label{text-align:right;color:#c8d0da;font-size:12px;margin:18px 0 8px}
+.resolution-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.resolution-buttons button,.build-options button{padding:12px 6px;border:1px solid #ffffff18;border-radius:9px;background:#18212d;color:#e5eaf2;font-weight:bold;cursor:pointer}
+.resolution-buttons button:hover,.build-options button:hover{border-color:#279fff}
+.build-options{display:flex;justify-content:flex-end;gap:8px}
+.build-options button.selected{background:#168ee8;color:white}
+.build-warning{font-size:10px;color:#b7c0cd;text-align:center;margin-top:18px}
+.player-card{padding-top:18px}
+.player-setting{min-height:70px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #ffffff18}
+.player-setting>div{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:5px}
+.player-setting strong{font-size:14px}
+.player-setting small{font-size:12px;color:#d0d5dd}
+.switch{position:relative;display:inline-block;width:58px;height:32px;flex-shrink:0}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch-track{position:absolute;inset:0;background:#777e89;border-radius:22px;cursor:pointer;transition:.2s}
+.switch-track:before{content:"";position:absolute;width:24px;height:24px;left:4px;top:4px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked+.switch-track{background:#259df4}
+.switch input:checked+.switch-track:before{transform:translateX(26px)}
+.switch input:focus-visible+.switch-track{outline:2px solid white;outline-offset:3px}
+.fov-setting{padding:16px 0 4px}
+.fov-setting input{width:100%;accent-color:#249ff5}
+.fov-setting div{display:flex;justify-content:space-between;color:#aeb8c6;font-size:10px}
+.apply-settings{display:block;margin:12px 0 0 auto;padding:10px 22px;border:0;border-radius:20px;background:#168ee8;color:white;font-weight:bold;cursor:pointer}
+#settings-message{text-align:right;color:#70dca4;font-size:11px;min-height:12px}
+.settings-footer{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding:10px 12px;border:1px solid #ffffff18;border-radius:10px;background:#ffffff09;font-size:10px;color:#aeb8c6}
+.settings-footer span:first-child{color:#54d48b}
+@media(max-width:850px){.settings-panel{padding:12px 82px 16px 12px}.settings-columns{grid-template-columns:1fr}.settings-card{min-height:unset}.settings-heading{margin-top:12px}.account-card{height:80px}.player-setting{min-height:62px}}
+
+
+/* Warm bronze background for every page except Home */
+body:not(.home-page) {
+  background: linear-gradient(145deg, #9a7548 0%, #8a6337 55%, #62472f 100%) !important;
+}
+body:not(.home-page) .settings-panel {
+  background: linear-gradient(145deg, #9a7548 0%, #8a6337 55%, #62472f 100%) !important;
+}
+
+</style>
+<style>
+/* PARADOX LARGE UI */
+.brand{font-size:38px;top:45px;left:55px}
+.subtitle{font-size:18px;top:100px;left:58px;letter-spacing:5px}
+nav{width:165px;right:20px;padding:32px 14px;gap:30px;border:none;outline:none}
+.nav-item{font-size:20px;gap:12px;padding:8px 0}
+.nav-item svg{width:48px;height:48px}
+.nav-item.active:after{width:45px;height:4px}
+.nav-bottom{gap:25px}
+.sidebar-avatar{width:50px;height:50px}
+#discord-user{font-size:18px;padding:12px 18px}
+#discord-avatar{width:48px;height:48px}
+</style>
+<style>\n/* PARADOX BRONZE GLOW THEME */
+:root{
+  --bronze:#cd9250;
+  --bronze-light:#f4c27a;
+  --bronze-dark:#75451f;
+  --bronze-glow:rgba(205,146,80,.55);
+}
+
+body:not(.settings-open){
+  background:
+    radial-gradient(ellipse at 50% 40%,#53351b55,transparent 65%),
+    linear-gradient(145deg,#17120d,#090909 70%) !important;
+}
+
+nav{
+  background:linear-gradient(145deg,#21170e,#100c08) !important;
+  border:1px solid var(--bronze-glow) !important;
+  box-shadow:0 0 18px var(--bronze-glow),0 10px 40px #0009 !important;
+}
+
+.nav-item{
+  color:#d4b18a !important;
+}
+
+.nav-item:hover,.nav-item.active{
+  color:var(--bronze-light) !important;
+  text-shadow:0 0 12px var(--bronze-glow) !important;
+}
+
+.nav-item.active:after{
+  background:var(--bronze-light) !important;
+  box-shadow:0 0 12px var(--bronze) !important;
+}
+
+.account-card,.settings-card{
+  background:linear-gradient(135deg,#392718cc,#1a120bdf) !important;
+  border:1px solid var(--bronze-glow) !important;
+  box-shadow:0 0 14px #cd925022,0 8px 24px #0007 !important;
+}
+
+.settings-heading span,.settings-card h3 span{
+  background:var(--bronze-light) !important;
+  box-shadow:0 0 10px var(--bronze) !important;
+}
+
+.resolution-card select,
+.resolution-buttons button,
+.build-options button{
+  background:#24180e !important;
+  color:var(--bronze-light) !important;
+  border-color:#a8753d !important;
+}
+
+.resolution-buttons button:hover,
+.build-options button:hover{
+  border-color:var(--bronze-light) !important;
+  box-shadow:0 0 12px var(--bronze-glow) !important;
+}
+
+.build-options button.selected,
+.apply-settings{
+  background:linear-gradient(135deg,#d49a54,#8d5828) !important;
+  color:#fff !important;
+  box-shadow:0 0 15px var(--bronze-glow) !important;
+}
+
+.switch input:checked+.switch-track{
+  background:var(--bronze) !important;
+  box-shadow:0 0 10px var(--bronze-glow) !important;
+}
+
+.fov-setting input{
+  accent-color:var(--bronze-light) !important;
+}
+
+.settings-footer{
+  background:#291b0e !important;
+  border-color:#a8753d55 !important;
+}
+
+#discord-user,#login-screen>div,#profile-menu{
+  background:linear-gradient(145deg,#281b10,#15100b) !important;
+  border-color:var(--bronze-glow) !important;
+  box-shadow:0 0 18px #cd925033 !important;
+}
+
+#change-name-button{
+  background:linear-gradient(145deg,#3b2918,#24180e) !important;
+  border:1px solid #a8753d !important;
+}
+
+#logout-button{
+  border:1px solid #a8753d !important;
+}
+
+\n</style>\n<style>
+/* COMPACT PARADOX SIDEBAR */
+nav{
+  width:105px !important;
+  right:12px !important;
+  padding:18px 8px !important;
+  gap:13px !important;
+  border:1px solid rgba(205,146,80,.35) !important;
+}
+.nav-item{
+  font-size:11px !important;
+  gap:4px !important;
+  padding:3px 0 !important;
+}
+.nav-item svg{
+  width:28px !important;
+  height:28px !important;
+}
+.nav-item.active:after{
+  width:22px !important;
+  height:2px !important;
+}
+.nav-bottom{
+  gap:12px !important;
+}
+.sidebar-avatar{
+  width:32px !important;
+  height:32px !important;
+}
+</style><style>\n
+/* PARADOX HOME BRONZE ART */
+body.home-page {
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(244,194,122,.22), transparent 58%),
+    linear-gradient(145deg, #302316, #17120d 65%, #090807) !important;
+}
+.paradox-home-art {
+  position: absolute;
+  left: 220px;
+  right: 220px;
+  top: 180px;
+  bottom: auto;
+  height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(205,146,80,.4);
+  border-radius: 22px;
+  background: linear-gradient(145deg, #cd925015, #00000025);
+  box-shadow: 0 0 45px rgba(205,146,80,.15), inset 0 0 30px rgba(205,146,80,.08);
+  overflow: hidden;
+}
+.paradox-home-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+body:not(.home-page) .paradox-home-art {
+  display: none;
+}
+\n</style>\n</head>
+<body class="home-page">
+<div id="login-screen" style="position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#080d1cdd,#080d1cf5),url('background.jpg') center/cover">
+  <div style="width:min(420px,90vw);padding:42px 32px;text-align:center;background:#111a2bea;border:1px solid #ffffff30;border-radius:18px;box-shadow:0 20px 70px #0009">
+    <div style="font-size:30px;font-weight:900;letter-spacing:3px">Project PARADOX</div>
+    <p style="color:#b9c8df;margin:12px 0 30px">CHAPTER 4 · SEASON 2</p>
+    <h2 style="margin-bottom:10px">Welcome back</h2>
+    <p style="color:#b9c8df;font-size:14px;margin-bottom:26px">Sign in with your Discord account to continue.</p>
+    <button id="discordLogin" style="width:100%;padding:15px;border:0;border-radius:9px;background:#5865F2;color:white;font-size:15px;font-weight:bold;cursor:pointer">Continue with Discord</button>
+    <p id="login-status" style="color:#b9c8df;font-size:12px;margin-top:18px"></p>
+  </div>
+</div>
+<div class="brand">Project PARADOX</div>
+<div id="discord-user" style="position:absolute;top:20px;right:28px;display:none;align-items:center;gap:10px;padding:7px 12px;border:1px solid #ffffff25;border-radius:25px;background:#10182dcc">
+  <span id="discord-username" style="font-size:13px;font-weight:bold"></span>
+  <img id="discord-avatar" alt="Discord profile" style="width:34px;height:34px;border-radius:50%;object-fit:cover">
+</div>
+
+<div class="subtitle">CHAPTER 4 · SEASON 2</div>
+<div class="paradox-home-art">
+  <img src="paradox-home.jpg" alt="Project PARADOX Fortnite artwork">
+</div>
+<nav aria-label="Main navigation">
+<a class="nav-item active" href="#" data-page="Home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>בית</span></a>
+<a class="nav-item" href="#" data-page="Library"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 6h8"/></svg><span>ספרייה</span></a>
+<a class="nav-item" href="#" data-page="Servers"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/></svg><span>שרתים</span></a>
+<a class="nav-item" href="#" data-page="Leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg><span>טבלת מובילים</span></a>
+<a class="nav-item" href="#" data-page="Tournaments"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg><span>טורנירים</span></a>
+<a class="nav-item" href="#" data-page="Donations"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/></svg><span>תרומות</span></a>
+<div class="nav-spacer" style="flex:1"></div>
+<div class="nav-bottom" style="display:flex;flex-direction:column;align-items:center;gap:18px">
+<a class="nav-item" href="#" data-page="Download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v4h16v-4"/></svg><span>הורדות</span></a>
+<a class="nav-item" href="#" data-page="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-2 .9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-2-.9l-1.5.6-1.5-2.6 1.2-1a8 8 0 0 1 0-2l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 2-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 2 .9l1.5-.6 1.5 2.6-1.2 1a8 8 0 0 1 0 2z" transform="translate(-1 -1)"/></svg><span>הגדרות</span></a>
+<a class="nav-item" href="#" data-page="Profile" aria-label="Discord profile" id="profile-button"><img id="sidebar-avatar" class="sidebar-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Discord profile" style="width:34px;height:34px;border-radius:50%;object-fit:cover"><span>פרופיל</span></a>
+</div>
+<div id="profile-menu" style="display:none;position:absolute;right:190px;bottom:20px;width:500px;height:500px;box-sizing:border-box;background:#17191f;border:1px solid #ffffff20;border-radius:16px;padding:14px;z-index:20;display:none;flex-direction:column;justify-content:space-between;box-shadow:0 8px 30px #0008">
+<button id="change-name-button" style="background:#292c34;color:white;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:600;cursor:pointer">Change name</button>
+<button id="logout-button" style="background:#292c34;color:#ff4545;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:700;cursor:pointer">Log out</button>
+</div></nav>
+
+
+<section class="settings-panel" id="settings-panel">
+  <div class="rift-settings">
+    <div class="settings-heading">Settings <span></span></div>
+
+    <div class="account-card">
+      <label class="switch"><input type="checkbox" id="account-toggle"><span class="switch-track"></span></label>
+      <div class="account-info">
+        <div id="settings-username">מתחבר ל־Discord...</div>
+        <small>חשבון Discord</small>
+        <small class="online-status">● מחובר</small>
+      </div>
+      <img id="settings-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Profile">
+    </div>
+
+    <div class="settings-columns">
+      <div class="settings-card resolution-card">
+        <h3>Resolution Settings <span></span></h3>
+        <select id="resolution-select">
+          <option value="1920x1080">1920x1080</option>
+          <option value="1600x900">1600x900</option>
+          <option value="1280x720">1280x720</option>
+          <option value="1024x768">1024x768</option>
+        </select>
+        <div class="resolution-label">Build Options</div>
+        <div class="resolution-buttons">
+          <button type="button" data-resolution="known">Known Resolution</button>
+          <button type="button" data-resolution="custom">Custom Build</button>
+          <button type="button" data-resolution="restore">Restore Original</button>
+          <button type="button" data-resolution="custom2">Custom Build</button>
+        </div>
+        <div class="build-label">Build Type</div>
+        <div class="build-options">
+          <button type="button" class="selected" data-build="Normal">Normal</button>
+          <button type="button" data-build="Performance">Performance</button>
+          <button type="button" data-build="Mobile">Mobile</button>
+        </div>
+        <p class="build-warning">Warning: Manual builds may cause issues with stability and performance. Use at your own risk.</p>
+      </div>
+
+      <div class="settings-card player-card">
+        <h3>Player Settings <span></span></h3>
+        <div class="player-setting">
+          <label class="switch"><input type="checkbox"><span class="switch-track"></span></label>
+          <div><strong>Performance Mode - High FPS and Low Latency</strong><small>Enable performance mode</small></div>
+        </div>
+        <div class="player-setting">
+          <label class="switch"><input type="checkbox"><span class="switch-track"></span></label>
+          <div><strong>Mobile Build</strong><small>Version for Mobile Device</small></div>
+        </div>
+        <div class="player-setting">
+          <label class="switch"><input type="checkbox"><span class="switch-track"></span></label>
+          <div><strong>Bubble Build</strong><small>Build in Bubble</small></div>
+        </div>
+        <div class="player-setting">
+          <label class="switch"><input type="checkbox"><span class="switch-track"></span></label>
+          <div><strong>Disable Pre Edit</strong><small>Disable Pre-Edit</small></div>
+        </div>
+        <div class="player-setting">
+          <label class="switch"><input type="checkbox"><span class="switch-track"></span></label>
+          <div><strong>Reset On Release</strong><small>Reset Upon Release</small></div>
+        </div>
+        <div class="fov-setting">
+          <input type="range" id="fov-slider" min="10" max="90" value="90">
+          <div><span>10F</span><span id="fov-value">90F</span></div>
+        </div>
+        <button type="button" class="apply-settings" id="apply-settings">Apply</button>
+        <p id="settings-message"></p>
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      <span>● Connected</span>
+      <span>Project PARADOX · CHAPTER 3 SEASON 4</span>
+    </div>
+  </div>
+</section>
+
+
+<script>
+const settingsPanel = document.getElementById('settings-panel');
+
+document.querySelectorAll('.nav-item').forEach(item=>item.addEventListener('click',e=>{
+e.preventDefault();
+document.querySelectorAll('.nav-item').forEach(link=>link.classList.remove('active'));
+item.classList.add('active');
+const isSettings = item.dataset.page === 'Settings';
+document.body.classList.toggle('settings-open', isSettings);
+document.body.classList.toggle('home-page', item.dataset.page === 'Home');
+document.body.classList.toggle('home-page', item.dataset.page === 'Home');
+if (settingsPanel) settingsPanel.style.display = isSettings ? 'block' : 'none';
+}));
+
+const settingsBack = document.getElementById('settings-back');
+if (settingsBack) settingsBack.addEventListener('click',()=>{
+document.body.classList.remove('settings-open');
+document.body.classList.add('home-page');
+document.body.classList.add('home-page');
+if (settingsPanel) settingsPanel.style.display = 'none';
+document.querySelectorAll('.nav-item').forEach(link=>link.classList.remove('active'));
+document.querySelector('[data-page="Home"]').classList.add('active');
+});
+
+
+
+document.querySelectorAll('[data-build]').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('[data-build]').forEach(b => b.classList.remove('selected'));
+  button.classList.add('selected');
+}));
+document.querySelectorAll('[data-resolution]').forEach(button => button.addEventListener('click', () => {
+  const select = document.getElementById('resolution-select');
+  if (button.dataset.resolution === 'restore') select.value = '1920x1080';
+  if (button.dataset.resolution === 'known') select.value = '1920x1080';
+  if (button.dataset.resolution === 'custom' || button.dataset.resolution === 'custom2') select.value = '1600x900';
+}));
+document.getElementById('fov-slider').addEventListener('input', event => {
+  document.getElementById('fov-value').textContent = event.target.value + 'F';
+});
+document.getElementById('apply-settings').addEventListener('click', () => {
+  document.getElementById('settings-message').textContent = 'Settings selected.';
+});
+
+const discordButton = document.getElementById('discordLogin');
+const loginScreen = document.getElementById('login-screen');
+const loginStatus = document.getElementById('login-status');
+
+if (discordButton) {
+  discordButton.addEventListener('click', async (event) => {
+    event.preventDefault();
+    discordButton.textContent = 'Opening Discord...';
+    discordButton.disabled = true;
+    loginStatus.textContent = 'Complete sign-in in your browser.';
+    try {
+      await window.discordAuth.login();
+    } catch (error) {
+      discordButton.textContent = 'Continue with Discord';
+      discordButton.disabled = false;
+      loginStatus.textContent = error.message || 'Could not start Discord login.';
+    }
+  });
+}
+
+async function updateDiscordProfile(user) {
+  if (!user) return;
+
+  const name = user.global_name || user.username;
+  const avatarUrl = user.avatar
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
+    : `https://cdn.discordapp.com/embed/avatars/0.png`;
+
+  const settingsUsername = document.getElementById('settings-username');
+  const settingsAvatar = document.getElementById('settings-avatar');
+  const sidebarAvatar = document.getElementById('sidebar-avatar');
+
+  if (settingsUsername) settingsUsername.textContent = name;
+  if (settingsAvatar) settingsAvatar.src = avatarUrl;
+  if (sidebarAvatar) sidebarAvatar.src = avatarUrl;
+}
+
+const profileButton = document.getElementById('profile-button');
+const profileMenu = document.getElementById('profile-menu');
+
+if (profileButton && profileMenu) {
+  profileButton.addEventListener('click', event => {
+    event.preventDefault();
+    profileMenu.style.display = profileMenu.style.display === 'none' ? 'block' : 'none';
+  });
+
+  document.addEventListener('click', event => {
+    if (!profileButton.contains(event.target) && !profileMenu.contains(event.target)) {
+      profileMenu.style.display = 'none';
+    }
+  });
+}
+
+const logoutButton = document.getElementById('logout-button');
+
+if (logoutButton && window.discordAuth) {
+  logoutButton.addEventListener('click', async () => {
+    try {
+      await window.discordAuth.logout();
+      if (profileMenu) profileMenu.style.display = 'none';
+      if (loginScreen) loginScreen.style.display = 'flex';
+      const status = document.getElementById('loginStatus');
+      if (status) status.textContent = '';
+    } catch (error) {
+      console.error('Logout failed', error);
+    }
+  });
+}
+
+const changeNameButton = document.getElementById('change-name-button');
+
+if (changeNameButton) {
+  changeNameButton.addEventListener('click', () => {
+    const currentName = document.getElementById('discord-username')?.textContent || '';
+    const newName = prompt('Enter your new display name:', currentName);
+
+    if (newName && newName.trim()) {
+      const name = newName.trim();
+      const usernameElement = document.getElementById('discord-username');
+
+      if (usernameElement) usernameElement.textContent = name;
+
+      localStorage.setItem('paradox-display-name', name);
+    }
+  });
+}
+
+if (window.discordAuth) {
+  window.discordAuth.getUser().then(user => { if (user) { updateDiscordProfile(user); if (loginScreen) loginScreen.style.display = "none"; } }).catch(console.error);
+
+  window.discordAuth.onSuccess(user => {
+    updateDiscordProfile(user);
+    const heading = document.querySelector('.login-title');
+    const subtitle = document.querySelector('.login-sub');
+    if (heading) heading.textContent = 'Welcome, ' + (user.global_name || user.username) + '!';
+    if (subtitle) subtitle.textContent = 'Discord connected successfully';
+    if (loginScreen) loginScreen.style.display = 'none';
+    const userBox = document.getElementById('discord-user');
+    const userName = document.getElementById('discord-username');
+    const avatar = document.getElementById('discord-avatar');
+    if (userName) userName.textContent = user.global_name || user.username;
+    if (avatar) avatar.src = user.avatar
+      ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
+      : `https://cdn.discordapp.com/embed/avatars/0.png`;
+    const settingsUsername = document.getElementById('settings-username');
+    const settingsAvatar = document.getElementById('settings-avatar');
+    if (settingsUsername) settingsUsername.textContent = user.global_name || user.username;
+    if (settingsAvatar && avatar) settingsAvatar.src = avatar.src;
+    const sidebarAvatar = document.getElementById('sidebar-avatar');
+    if (sidebarAvatar && avatar) sidebarAvatar.src = avatar.src;
+    if (userBox) userBox.style.display = 'none';
+  });
+
+  window.discordAuth.onError(message => {
+    if (loginStatus) loginStatus.textContent = message;
+    if (discordButton) {
+      discordButton.textContent = 'Continue with Discord';
+      discordButton.disabled = false;
+    }
+  });
+}
+</script>
+</body>
+</html>
+
+
