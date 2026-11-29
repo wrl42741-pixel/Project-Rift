@@ -1,4 +1,5 @@
-const { app, BrowserWindow, shell, ipcMain, safeStorage } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, safeStorage, dialog } = require('electron');
+const { execFile } = require('child_process');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
@@ -209,6 +210,49 @@ ipcMain.handle('discord-login-start', async () => {
       }
     });
   });
+});
+
+
+ipcMain.handle("select-build-folder", async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: "בחר את תיקיית הבילד של Chapter 3 Season 4 (FortForge)",
+    properties: ["openDirectory"]
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  return result.filePaths[0];
+});
+
+ipcMain.handle("launch-fortnite", async (_event, buildPath, username) => {
+  const fsSync = require("fs");
+  const win64 = path.join(buildPath, "FortniteGame", "Binaries", "Win64");
+  const gameExe = path.join(win64, "FortniteClient-Win64-Shipping.exe");
+
+  if (!fsSync.existsSync(gameExe)) {
+    throw new Error("לא נמצא FortniteClient-Win64-Shipping.exe בתיקייה שבחרת!");
+  }
+
+  const args = [
+    "-epicapp=Fortnite",
+    "-epicenv=Prod",
+    "-epiclocale=en-us",
+    "-epicportal",
+    "-noeac",
+    "-fromfl=be",
+    "-fltoken=h1cdhchd10150221h130eB56",
+    `-AUTH_LOGIN=${username}@paradox.com`,
+    "-AUTH_PASSWORD=unused",
+    "-AUTH_TYPE=epic"
+  ];
+
+  const game = execFile(gameExe, args, { cwd: win64 });
+
+  const injectorExe = path.join(__dirname, "Injector.exe");
+  const dllPath = path.join(__dirname, "Cobalt.dll");
+  if (game.pid && fsSync.existsSync(injectorExe) && fsSync.existsSync(dllPath)) {
+    execFile(injectorExe, [game.pid.toString(), dllPath]);
+  }
+
+  return { launched: true, pid: game.pid };
 });
 
 app.whenReady().then(createWindow);

@@ -279,6 +279,13 @@ body:not(.home-page) .paradox-home-art {
 <div class="paradox-home-art">
   <img src="paradox-home.jpg" alt="Project PARADOX Fortnite artwork">
 </div>
+<div id="launch-box" style="position:absolute;bottom:48px;left:44px;display:flex;flex-direction:column;gap:8px;z-index:4">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button id="launch-btn" style="padding:16px 46px;border:0;border-radius:12px;background:linear-gradient(135deg,#1e90ff,#00c6ff);color:#fff;font-size:20px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 8px 25px rgba(0,198,255,.4)">LAUNCH</button>
+    <button id="change-build-btn" title="שנה תיקיית משחק" style="padding:16px 18px;border:1px solid #ffffff30;border-radius:12px;background:#10182dcc;color:#d9e4f7;font-size:14px;font-weight:bold;cursor:pointer">📁 תיקיית משחק</button>
+  </div>
+  <span id="launch-status" style="font-size:12px;color:#b9c8df">Chapter 3 Season 4 (22.40)</span>
+</div>
 <nav aria-label="Main navigation">
 <a class="nav-item active" href="#" data-page="Home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>בית</span></a>
 <a class="nav-item" href="#" data-page="Library"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 6h8"/></svg><span>ספרייה</span></a>
@@ -537,6 +544,46 @@ if (window.discordAuth) {
     if (discordButton) {
       discordButton.textContent = 'Continue with Discord';
       discordButton.disabled = false;
+    }
+  });
+}
+
+const launchBtn = document.getElementById("launch-btn");
+const changeBuildBtn = document.getElementById("change-build-btn");
+const launchStatus = document.getElementById("launch-status");
+
+if (changeBuildBtn && window.gameLauncher) {
+  changeBuildBtn.addEventListener("click", async () => {
+    const folder = await window.gameLauncher.selectBuild();
+    if (folder) {
+      localStorage.setItem("paradox-c3s4-path", folder);
+      launchStatus.textContent = "נבחר: " + folder;
+    }
+  });
+}
+
+if (launchBtn && window.gameLauncher) {
+  launchBtn.addEventListener("click", async () => {
+    let buildPath = localStorage.getItem("paradox-c3s4-path");
+    if (!buildPath) {
+      buildPath = await window.gameLauncher.selectBuild();
+      if (!buildPath) return;
+      localStorage.setItem("paradox-c3s4-path", buildPath);
+    }
+    const username = document.getElementById("discord-username")?.textContent || "ParadoxPlayer";
+    launchBtn.disabled = true;
+    launchBtn.textContent = "LAUNCHING...";
+    launchStatus.textContent = "מפעיל את Chapter 3 Season 4...";
+    try {
+      await window.gameLauncher.launchGame(buildPath, username);
+      launchStatus.textContent = "המשחק רץ! (Chapter 3 Season 4)";
+    } catch (err) {
+      launchStatus.textContent = "שגיאה: " + (err.message || err);
+    } finally {
+      setTimeout(() => {
+        launchBtn.disabled = false;
+        launchBtn.textContent = "LAUNCH";
+      }, 4000);
     }
   });
 }

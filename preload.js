@@ -11,3 +11,8 @@ contextBridge.exposeInMainWorld('discordAuth', {
     ipcRenderer.on('discord-login-error', (_event, message) => callback(message));
   }
 });
+
+contextBridge.exposeInMainWorld('gameLauncher', {
+  selectBuild: () => ipcRenderer.invoke('select-build-folder'),
+  launchGame: (buildPath, username) => ipcRenderer.invoke('launch-fortnite', buildPath, username)
+});
