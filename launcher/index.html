@@ -88,6 +88,28 @@ body:not(.home-page) .settings-panel {
   background: linear-gradient(145deg, #9a7548 0%, #8a6337 55%, #62472f 100%) !important;
 }
 
+
+.library-panel{display:none;position:fixed;inset:0;padding:28px 150px 28px 36px;background:linear-gradient(180deg,rgba(12,14,18,.92),rgba(18,20,26,.96)),url("paradox-home.jpg") center/cover;color:#fff;overflow-y:auto;z-index:4}
+.lib-topbar{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #ffffff1a;margin-bottom:20px}
+.lib-topbar h2{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:12px}
+.lib-badge{font-size:11px;color:#aeb8c6;font-weight:600;background:#ffffff12;padding:4px 10px;border-radius:6px}
+.lib-add-btn{width:34px;height:34px;border-radius:50%;border:1px solid #ffffff30;background:#ffffff14;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.selected-build-card{background:linear-gradient(135deg,rgba(195,115,25,.32),rgba(35,25,18,.78));border:1px solid rgba(255,155,45,.35);border-radius:14px;padding:22px 26px;margin-bottom:24px;box-shadow:0 10px 30px #0006}
+.sb-label{font-size:11px;letter-spacing:1.5px;color:#f7c588;font-weight:800;text-transform:uppercase}
+.sb-title{font-size:28px;font-weight:900;margin:6px 0 2px}
+.sb-ver{font-size:13px;color:#d6dce5;margin-bottom:18px}
+.sb-actions{display:flex;flex-wrap:wrap;gap:12px}
+.sb-btn{padding:11px 22px;border:0;border-radius:8px;background:#f3701e;color:#fff;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(243,112,30,.4);transition:transform .12s,background .15s}
+.sb-btn:hover{background:#ff8133;transform:translateY(-1px)}
+.sb-btn.secondary{background:#d96218}
+.installed-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.installed-header h3{margin:0;font-size:17px;font-weight:800}
+.build-grid{display:flex;flex-wrap:wrap;gap:16px}
+.build-card{width:175px;background:#181b22;border:2px solid #f3701e;border-radius:12px;overflow:hidden;cursor:pointer;box-shadow:0 6px 20px #0008}
+.build-card img{width:100%;height:210px;object-fit:cover;display:block}
+.build-card-info{padding:10px;background:linear-gradient(180deg,#2a1c12,#16181e);text-align:center}
+.build-card-info strong{display:block;font-size:13px;color:#fff}
+.build-card-info small{color:#f7c588;font-size:11px}
 </style>
 <style>
 /* PARADOX LARGE UI */
@@ -279,77 +301,7 @@ body:not(.home-page) .paradox-home-art {
 <div class="paradox-home-art">
   <img src="paradox-home.jpg" alt="Project PARADOX Fortnite artwork">
 </div>
-<div id="launch-box" style="position:absolute;bottom:48px;left:44px;display:flex;flex-direction:column;gap:8px;z-index:4">
-  <div style="display:flex;align-items:center;gap:12px">
-    <button id="launch-btn" style="padding:16px 46px;border:0;border-radius:12px;background:linear-gradient(135deg,#1e90ff,#00c6ff);color:#fff;font-size:20px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 8px 25px rgba(0,198,255,.4)">LAUNCH</button>
-    <button id="change-build-btn" title="שנה תיקיית משחק" style="padding:16px 18px;border:1px solid #ffffff30;border-radius:12px;background:#10182dcc;color:#d9e4f7;font-size:14px;font-weight:bold;cursor:pointer">📁 תיקיית משחק</button>
-  </div>
-  <span id="launch-status" style="font-size:12px;color:#b9c8df">Chapter 3 Season 4 (22.40)</span>
-</div>
-<nav aria-label="Main navigation">
-<a class="nav-item active" href="#" data-page="Home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>בית</span></a>
-<a class="nav-item" href="#" data-page="Library"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 6h8"/></svg><span>ספרייה</span></a>
-<a class="nav-item" href="#" data-page="Servers"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/></svg><span>שרתים</span></a>
-<a class="nav-item" href="#" data-page="Leaderboard"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg><span>טבלת מובילים</span></a>
-<a class="nav-item" href="#" data-page="Tournaments"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg><span>טורנירים</span></a>
-<a class="nav-item" href="#" data-page="Donations"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/></svg><span>תרומות</span></a>
-<div class="nav-spacer" style="flex:1"></div>
-<div class="nav-bottom" style="display:flex;flex-direction:column;align-items:center;gap:18px">
-<a class="nav-item" href="#" data-page="Download"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v4h16v-4"/></svg><span>הורדות</span></a>
-<a class="nav-item" href="#" data-page="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-2 .9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-2-.9l-1.5.6-1.5-2.6 1.2-1a8 8 0 0 1 0-2l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 2-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 2 .9l1.5-.6 1.5 2.6-1.2 1a8 8 0 0 1 0 2z" transform="translate(-1 -1)"/></svg><span>הגדרות</span></a>
-<a class="nav-item" href="#" data-page="Profile" aria-label="Discord profile" id="profile-button"><img id="sidebar-avatar" class="sidebar-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Discord profile" style="width:34px;height:34px;border-radius:50%;object-fit:cover"><span>פרופיל</span></a>
-</div>
-<div id="profile-menu" style="display:none;position:absolute;right:190px;bottom:20px;width:500px;height:500px;box-sizing:border-box;background:#17191f;border:1px solid #ffffff20;border-radius:16px;padding:14px;z-index:20;display:none;flex-direction:column;justify-content:space-between;box-shadow:0 8px 30px #0008">
-<button id="change-name-button" style="background:#292c34;color:white;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:600;cursor:pointer">Change name</button>
-<button id="logout-button" style="background:#292c34;color:#ff4545;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:700;cursor:pointer">Log out</button>
-</div></nav>
 
-
-<section class="settings-panel" id="settings-panel">
-  <div class="rift-settings">
-    <div class="settings-heading">Settings <span></span></div>
-
-    <div class="account-card">
-      <label class="switch"><input type="checkbox" id="account-toggle"><span class="switch-track"></span></label>
-      <div class="account-info">
-        <div id="settings-username">מתחבר ל־Discord...</div>
-        <small>חשבון Discord</small>
-        <small class="online-status">● מחובר</small>
-      </div>
-      <img id="settings-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Profile">
-    </div>
-
-    <div class="settings-columns">
-      <div class="settings-card resolution-card">
-        <h3>Resolution Settings <span></span></h3>
-        <select id="resolution-select">
-          <option value="1920x1080">1920x1080</option>
-          <option value="1600x900">1600x900</option>
-          <option value="1280x720">1280x720</option>
-          <option value="1024x768">1024x768</option>
-        </select>
-        <div class="resolution-label">Build Options</div>
-        <div class="resolution-buttons">
-          <button type="button" data-resolution="known">Known Resolution</button>
-          <button type="button" data-resolution="custom">Custom Build</button>
-          <button type="button" data-resolution="restore">Restore Original</button>
-          <button type="button" data-resolution="custom2">Custom Build</button>
-        </div>
-        <div class="build-label">Build Type</div>
-        <div class="build-options">
-          <button type="button" class="selected" data-build="Normal">Normal</button>
-          <button type="button" data-build="Performance">Performance</button>
-          <button type="button" data-build="Mobile">Mobile</button>
-        </div>
-        <p class="build-warning">Warning: Manual builds may cause issues with stability and performance. Use at your own risk.</p>
-      </div>
-
-      <div class="settings-card player-card">
-        <h3>Player Settings <span></span></h3>
-        <div class="player-setting">
-          <label class="switch"><input type="checkbox"><span class="switch-track"></span></label>
-          <div><strong>Performance Mode - High FPS and Low Latency</strong><small>Enable performance mode</small></div>
-        </div>
         <div class="player-setting">
           <label class="switch"><input type="checkbox"><span class="switch-track"></span></label>
           <div><strong>Mobile Build</strong><small>Version for Mobile Device</small></div>
@@ -587,6 +539,51 @@ if (launchBtn && window.gameLauncher) {
     }
   });
 }
+
+const libraryPanel = document.getElementById("library-panel");
+const libBuildPathText = document.getElementById("lib-build-path");
+const savedC3S4 = localStorage.getItem("paradox-c3s4-path");
+if (savedC3S4 && libBuildPathText) {
+  libBuildPathText.textContent = "22.40 · " + savedC3S4;
+}
+
+document.querySelectorAll(".nav-item").forEach(item => {
+  item.addEventListener("click", () => {
+    if (libraryPanel) {
+      libraryPanel.style.display = item.dataset.page === "Library" ? "block" : "none";
+    }
+  });
+});
+
+async function pickFortForgeFolder() {
+  if (!window.gameLauncher) return null;
+  const folder = await window.gameLauncher.selectBuild();
+  if (folder) {
+    localStorage.setItem("paradox-c3s4-path", folder);
+    if (libBuildPathText) libBuildPathText.textContent = "22.40 · " + folder;
+  }
+  return folder;
+}
+
+document.getElementById("lib-add-build")?.addEventListener("click", pickFortForgeFolder);
+document.getElementById("options-btn")?.addEventListener("click", pickFortForgeFolder);
+
+document.getElementById("open-folder-btn")?.addEventListener("click", async () => {
+  let buildPath = localStorage.getItem("paradox-c3s4-path") || await pickFortForgeFolder();
+  if (buildPath && window.gameLauncher) {
+    await window.gameLauncher.openFolder(buildPath);
+  }
+});
+
+document.getElementById("host-btn")?.addEventListener("click", async () => {
+  const buildPath = localStorage.getItem("paradox-c3s4-path");
+  try {
+    const msg = await window.gameLauncher.hostServer(buildPath);
+    if (libBuildPathText) libBuildPathText.textContent = msg;
+  } catch (e) {
+    alert(e.message);
+  }
+});
 </script>
 </body>
 </html>

@@ -14,5 +14,7 @@ contextBridge.exposeInMainWorld('discordAuth', {
 
 contextBridge.exposeInMainWorld('gameLauncher', {
   selectBuild: () => ipcRenderer.invoke('select-build-folder'),
-  launchGame: (buildPath, username) => ipcRenderer.invoke('launch-fortnite', buildPath, username)
+  launchGame: (buildPath, username) => ipcRenderer.invoke('launch-fortnite', buildPath, username),
+  openFolder: (buildPath) => ipcRenderer.invoke('open-build-folder', buildPath),
+  hostServer: (buildPath) => ipcRenderer.invoke('host-server', buildPath)
 });

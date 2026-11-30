@@ -255,4 +255,21 @@ ipcMain.handle("launch-fortnite", async (_event, buildPath, username) => {
   return { launched: true, pid: game.pid };
 });
 
+
+ipcMain.handle("open-build-folder", async (_event, buildPath) => {
+  if (!buildPath) throw new Error("לא נבחרה תיקיית משחק עדיין");
+  await shell.openPath(buildPath);
+  return true;
+});
+
+ipcMain.handle("host-server", async (_event, buildPath) => {
+  const fsSync = require("fs");
+  const serverBat = path.join(__dirname, "start-server.bat");
+  if (fsSync.existsSync(serverBat)) {
+    shell.openPath(serverBat);
+    return "השרת הופעל!";
+  }
+  throw new Error("לא נמצא קובץ שרת (start-server.bat) בתיקיית הלאנצר.");
+});
+
 app.whenReady().then(createWindow);
