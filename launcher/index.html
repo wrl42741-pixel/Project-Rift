@@ -262,7 +262,7 @@ body:not(.home-page) .paradox-home-art {
 <div id="login-screen" style="position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#080d1cdd,#080d1cf5),url('background.jpg') center/cover">
   <div style="width:min(420px,90vw);padding:42px 32px;text-align:center;background:#111a2bea;border:1px solid #ffffff30;border-radius:18px;box-shadow:0 20px 70px #0009">
     <div style="font-size:30px;font-weight:900;letter-spacing:3px">Project PARADOX</div>
-    <p style="color:#b9c8df;margin:12px 0 30px">CHAPTER 4 · SEASON 2</p>
+    <p style="color:#b9c8df;margin:12px 0 30px">CHAPTER 3 · SEASON 4</p>
     <h2 style="margin-bottom:10px">Welcome back</h2>
     <p style="color:#b9c8df;font-size:14px;margin-bottom:26px">Sign in with your Discord account to continue.</p>
     <button id="discordLogin" style="width:100%;padding:15px;border:0;border-radius:9px;background:#5865F2;color:white;font-size:15px;font-weight:bold;cursor:pointer">Continue with Discord</button>
@@ -275,7 +275,7 @@ body:not(.home-page) .paradox-home-art {
   <img id="discord-avatar" alt="Discord profile" style="width:34px;height:34px;border-radius:50%;object-fit:cover">
 </div>
 
-<div class="subtitle">CHAPTER 4 · SEASON 2</div>
+<div class="subtitle">CHAPTER 3 · SEASON 4</div>
 <div class="paradox-home-art">
   <img src="paradox-home.jpg" alt="Project PARADOX Fortnite artwork">
 </div>
@@ -292,7 +292,7 @@ body:not(.home-page) .paradox-home-art {
 <a class="nav-item" href="#" data-page="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-2 .9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-2-.9l-1.5.6-1.5-2.6 1.2-1a8 8 0 0 1 0-2l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 2-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 2 .9l1.5-.6 1.5 2.6-1.2 1a8 8 0 0 1 0 2z" transform="translate(-1 -1)"/></svg><span>הגדרות</span></a>
 <a class="nav-item" href="#" data-page="Profile" aria-label="Discord profile" id="profile-button"><img id="sidebar-avatar" class="sidebar-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Discord profile" style="width:34px;height:34px;border-radius:50%;object-fit:cover"><span>פרופיל</span></a>
 </div>
-<div id="profile-menu" style="display:none;position:absolute;right:190px;bottom:20px;width:500px;height:500px;box-sizing:border-box;background:#17191f;border:1px solid #ffffff20;border-radius:16px;padding:14px;z-index:20;display:none;flex-direction:column;justify-content:space-between;box-shadow:0 8px 30px #0008">
+<div id="profile-menu" style="display:none;position:absolute;right:145px;bottom:20px;width:auto;height:auto;box-sizing:border-box;background:#17191f;border:1px solid #ffffff20;border-radius:14px;padding:10px;z-index:20;gap:10px;align-items:center;box-shadow:0 8px 30px #0008">
 <button id="change-name-button" style="background:#292c34;color:white;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:600;cursor:pointer">Change name</button>
 <button id="logout-button" style="background:#292c34;color:#ff4545;border:0;border-radius:10px;padding:15px;font-size:16px;font-weight:700;cursor:pointer">Log out</button>
 </div></nav>
@@ -462,7 +462,7 @@ const profileMenu = document.getElementById('profile-menu');
 if (profileButton && profileMenu) {
   profileButton.addEventListener('click', event => {
     event.preventDefault();
-    profileMenu.style.display = profileMenu.style.display === 'none' ? 'block' : 'none';
+    profileMenu.style.display = profileMenu.style.display === 'none' ? 'flex' : 'none';
   });
 
   document.addEventListener('click', event => {

@@ -224,11 +224,30 @@ ipcMain.handle("select-build-folder", async () => {
 
 ipcMain.handle("launch-fortnite", async (_event, buildPath, username) => {
   const fsSync = require("fs");
+  const { spawn } = require("child_process");
   const win64 = path.join(buildPath, "FortniteGame", "Binaries", "Win64");
   const gameExe = path.join(win64, "FortniteClient-Win64-Shipping.exe");
 
   if (!fsSync.existsSync(gameExe)) {
     throw new Error("לא נמצא FortniteClient-Win64-Shipping.exe בתיקייה שבחרת!");
+  }
+
+  // 1. הפעלה מושהית (Suspended) של תהליכי Anti-Cheat דרך PowerShell כדי למנוע חסימת EAC
+  const acExes = [
+    "FortniteLauncher.exe",
+    "FortniteClient-Win64-Shipping_BE.exe",
+    "FortniteClient-Win64-Shipping_EAC.exe",
+    "FortniteClient-Win64-Shipping_EAC_EOS.exe"
+  ];
+
+  for (const exe of acExes) {
+    const fullAcPath = path.join(win64, exe);
+    if (fsSync.existsSync(fullAcPath)) {
+      spawn("powershell", [
+        "-NoProfile", "-Command",
+        `$p = Start-Process -FilePath "${fullAcPath}" -PassThru; Suspend-Process -Id $p.Id -ErrorAction SilentlyContinue`
+      ], { windowsHide: true });
+    }
   }
 
   const args = [
@@ -239,17 +258,29 @@ ipcMain.handle("launch-fortnite", async (_event, buildPath, username) => {
     "-noeac",
     "-fromfl=be",
     "-fltoken=h1cdhchd10150221h130eB56",
+    "-skippatchcheck",
     `-AUTH_LOGIN=${username}@paradox.com`,
     "-AUTH_PASSWORD=unused",
     "-AUTH_TYPE=epic"
   ];
 
+  // 2. הפעלת המשחק
   const game = execFile(gameExe, args, { cwd: win64 });
 
+  // 3. הזרקת DLL (Cobalt.dll או Starfall.dll) אם קיים בתיקיית הלאנצר או בתיקיית Win64
   const injectorExe = path.join(__dirname, "Injector.exe");
-  const dllPath = path.join(__dirname, "Cobalt.dll");
-  if (game.pid && fsSync.existsSync(injectorExe) && fsSync.existsSync(dllPath)) {
-    execFile(injectorExe, [game.pid.toString(), dllPath]);
+  const dllCandidates = [
+    path.join(__dirname, "Cobalt.dll"),
+    path.join(__dirname, "Starfall.dll"),
+    path.join(win64, "Cobalt.dll"),
+    path.join(win64, "Starfall.dll")
+  ];
+  const foundDll = dllCandidates.find(p => fsSync.existsSync(p));
+
+  if (game.pid && fsSync.existsSync(injectorExe) && foundDll) {
+    setTimeout(() => {
+      execFile(injectorExe, [game.pid.toString(), foundDll]);
+    }, 2000);
   }
 
   return { launched: true, pid: game.pid };
