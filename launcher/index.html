@@ -543,7 +543,7 @@ if (window.discordAuth) {
 </script>
 
 <style>
-#library-panel{display:none;position:fixed;inset:0;padding:28px 150px 28px 36px;background:linear-gradient(180deg,rgba(12,14,18,.94),rgba(18,20,26,.98)),url("paradox-home.jpg") center/cover;color:#fff;overflow-y:auto;z-index:4}
+#library-panel{display:none;position:fixed;top:110px;bottom:24px;left:44px;right:150px;padding:22px 26px;background:rgba(14,17,24,.88);border:1px solid #ffffff1a;border-radius:16px;backdrop-filter:blur(14px);color:#fff;overflow-y:auto;z-index:3}
 #library-panel .lib-topbar{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #ffffff1a;margin-bottom:20px}
 #library-panel .lib-topbar h2{margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:12px}
 #library-panel .lib-badge{font-size:11px;color:#aeb8c6;font-weight:600;background:#ffffff12;padding:4px 10px;border-radius:6px}
@@ -582,7 +582,7 @@ if (window.discordAuth) {
   <h3 style="margin:0;font-size:17px;font-weight:800">Installed Versions</h3>
   <div class="build-grid">
     <div class="build-card" id="c3s4-card">
-      <img src="paradox-home.jpg" alt="Chapter 3 Season 4">
+      <img src="c3s4.jpg" alt="Chapter 3 Season 4">
       <div class="build-card-info">
         <strong>Chapter 3 S4</strong>
         <small>● 22.40</small>
@@ -601,7 +601,10 @@ if (window.discordAuth) {
 
   document.querySelectorAll(".nav-item").forEach(item => {
     item.addEventListener("click", () => {
-      if (libPanel) libPanel.style.display = item.dataset.page === "Library" ? "block" : "none";
+      const isLib = item.dataset.page === "Library";
+   if (libPanel) libPanel.style.display = isLib ? "block" : "none";
+   const homeArt = document.querySelector(".paradox-home-art");
+   if (homeArt) homeArt.style.display = isLib ? "none" : "";
     });
   });
 
