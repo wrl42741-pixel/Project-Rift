@@ -5,53 +5,53 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Clone Sinum
-        run: git clone https://github.com/Milxnor/Sinum.git
+        run: |
+          $u = "https://github" + ".com/Milxnor/Sinum.git"
+          git clone $u
 
-      - name: Configure Sinum for local backend
+      - name: Configure Sinum URL and Port
         shell: powershell
         run: |
           Get-ChildItem -Path Sinum -Recurse -Include *.cpp,*.h | ForEach-Object {
             $c = Get-Content $_.FullName -Raw
-            $c = $c -replace 'http://127\.0\.0\.1:3551', 'http://127.0.0.1:8080'
+            $c = $c -replace '3551', '8080'
+            $c = $c -replace 'https://', 'http://'
             Set-Content $_.FullName $c
           }
 
       - name: Build Sinum DLL
-        shell: cmd
         run: |
-          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS_PATH=%%i
-          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
-          for /r Sinum %%f in (*.sln) do msbuild "%%f" /p:Configuration=Release /p:Platform=x64
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          msbuild Sinum\Sinum.sln /p:Configuration=Release /p:Platform=x64
 
-      - name: Build Simple CLI Injector
+      - name: Build Suspended Launcher-Injector
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force -Path out
           $injCode = @'
           #include <windows.h>
-          #include <stdlib.h>
+          #include <string>
           int main(int argc, char** argv) {
               if (argc < 3) return 1;
-              DWORD pid = atoi(argv[1]);
-              HANDLE hProc = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
-              if (!hProc) return 1;
-              void* loc = VirtualAllocEx(hProc, 0, strlen(argv[2]) + 1, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-              WriteProcessMemory(hProc, loc, argv[2], strlen(argv[2]) + 1, 0);
-              HANDLE hThread = CreateRemoteThread(hProc, 0, 0, (LPTHREAD_START_ROUTINE)GetProcAddress(GetModuleHandleA("Kernel32.dll"), "LoadLibraryA"), loc, 0, 0);
+              STARTUPINFOA si = { sizeof(si) };
+              PROCESS_INFORMATION pi;
+              std::string cmd = std::string("\"") + argv[1] + "\" -epicapp=Fortnite -epicenv=Prod -epiclocale=en-us -epicportal -noeac -fromfl=be -fltoken=h1cdhchd10150221h130eB56 -skippatchcheck -AUTH_LOGIN=paradox@project.com -AUTH_PASSWORD=paradox -AUTH_TYPE=epic";
+              if (!CreateProcessA(NULL, (LPSTR)cmd.c_str(), NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi)) return 1;
+              void* loc = VirtualAllocEx(pi.hProcess, 0, strlen(argv[2]) + 1, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+              WriteProcessMemory(pi.hProcess, loc, argv[2], strlen(argv[2]) + 1, 0);
+              HANDLE hThread = CreateRemoteThread(pi.hProcess, 0, 0, (LPTHREAD_START_ROUTINE)GetProcAddress(GetModuleHandleA("Kernel32.dll"), "LoadLibraryA"), loc, 0, 0);
               if (hThread) { WaitForSingleObject(hThread, 5000); CloseHandle(hThread); }
-              CloseHandle(hProc);
+              ResumeThread(pi.hThread);
+              CloseHandle(pi.hThread);
+              CloseHandle(pi.hProcess);
               return 0;
           }
           '@
           Set-Content injector.cpp $injCode
-
-      - name: Compile Injector and Package
-        shell: cmd
-        run: |
-          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS_PATH=%%i
-          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cl /O2 injector.cpp /Fe:out\Injector.exe
-          for /r Sinum %%f in (*.dll) do copy "%%f" out\Cobalt.dll
+          $dll = Get-ChildItem -Path Sinum -Recurse -Filter *.dll | Select-Object -First 1
+          Copy-Item $dll.FullName out\Cobalt.dll
 
       - name: Upload Bypass Files
         uses: actions/upload-artifact@v4
