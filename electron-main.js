@@ -265,6 +265,21 @@ ipcMain.handle("launch-fortnite", async (_event, buildPath, username) => {
   ];
 
   // 2. הפעלת המשחק
+  const psCmd = `
+    $exes = @("FortniteLauncher.exe", "FortniteClient-Win64-Shipping_BE.exe", "FortniteClient-Win64-Shipping_EAC.exe", "FortniteClient-Win64-Shipping_EAC_EOS.exe");
+    foreach ($e in $exes) {
+      $p = Join-Path "${win64}" $e;
+      if (Test-Path $p) {
+        $proc = Start-Process -FilePath $p -PassThru -WindowStyle Hidden;
+        Start-Sleep -Milliseconds 150;
+        $sig = "[DllImport(\"ntdll.dll\")] public static extern int NtSuspendProcess(IntPtr h);";
+        $nt = Add-Type -MemberDefinition $sig -Name "NtSuspend" -Namespace "Win32" -PassThru;
+        $nt::NtSuspendProcess($proc.Handle) | Out-Null;
+      }
+    }
+  `;
+  spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psCmd], { windowsHide: true });
+  await new Promise(r => setTimeout(r, 800));
   const game = execFile(gameExe, args, { cwd: win64 });
 
   // 3. הזרקת DLL (Cobalt.dll או Starfall.dll) אם קיים בתיקיית הלאנצר או בתיקיית Win64
