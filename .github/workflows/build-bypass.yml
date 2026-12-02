@@ -5,7 +5,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Clone Sinum
-        run: git clone https://github.com
+        run: git clone https://github.comMilxnor/Sinum.git
 
       - name: Configure Sinum for local backend
         shell: powershell
