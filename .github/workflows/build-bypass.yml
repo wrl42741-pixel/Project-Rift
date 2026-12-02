@@ -7,31 +7,78 @@ jobs:
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Clone Starfall
+      - name: Clone MinHook
         shell: powershell
         run: |
-          $u = "https://github" + ".com/Milxnor/Starfall.git"
-          git clone --recursive $u
+          $u = "https://github" + ".com/TsudaKageyu/minhook.git"
+          git clone $u
 
-      - name: Configure Starfall for 127.0.0.1:3551
+      - name: Build Custom EOS + Curl Redirect DLL (Port 3551)
         shell: powershell
         run: |
-          Get-ChildItem -Path Starfall -Recurse -Include *.cpp,*.h | ForEach-Object {
-            $c = Get-Content $_.FullName -Raw
-            $c = $c -replace 'https://', 'http://'
-            Set-Content $_.FullName $c
+          New-Item -ItemType Directory -Force -Path out
+          $dllCode = @'
+          #include <windows.h>
+          #include <string>
+          #include <regex>
+          #include "minhook/include/MinHook.h"
+
+          typedef int (*curl_easy_setopt_t)(void* curl, int option, ...);
+          curl_easy_setopt_t orig_curl_easy_setopt = nullptr;
+
+          int hook_curl_easy_setopt(void* curl, int option, void* param) {
+              if (option == 10002 && param) {
+                  std::string url((const char*)param);
+                  if (url.find("epicgames") != std::string::npos || url.find("://epicgames.com") != std::string::npos) {
+                      size_t pos = url.find("://");
+                      if (pos != std::string::npos) {
+                          size_t pathPos = url.find('/', pos + 3);
+                          std::string path = (pathPos != std::string::npos) ? url.substr(pathPos) : "/";
+                          std::string newUrl = "http://127.0.0.1:3551" + path;
+                          return orig_curl_easy_setopt(curl, option, _strdup(newUrl.c_str()));
+                      }
+                  }
+              }
+              if (option == 64 || option == 81) {
+                  return orig_curl_easy_setopt(curl, option, 0L);
+              }
+              return orig_curl_easy_setopt(curl, option, param);
           }
 
-      - name: Build Starfall DLL
-        shell: powershell
-        run: |
-          $proj = Get-ChildItem -Path Starfall -Recurse -Include *.sln,*.vcxproj | Select-Object -First 1
-          msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64
+          void HookModule(const char* modName) {
+              HMODULE hMod = GetModuleHandleA(modName);
+              if (!hMod) return;
+              void* addr = (void*)GetProcAddress(hMod, "curl_easy_setopt");
+              if (addr) {
+                  MH_CreateHook(addr, &hook_curl_easy_setopt, reinterpret_cast<LPVOID*>(&orig_curl_easy_setopt));
+                  MH_EnableHook(addr);
+              }
+          }
+
+          DWORD WINAPI MainThread(LPVOID) {
+              MH_Initialize();
+              for (int i = 0; i < 60; i++) {
+                  HookModule(NULL);
+                  HookModule("EOSSDK-Win64-Shipping.dll");
+                  Sleep(250);
+              }
+              return 0;
+          }
+
+          BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID) {
+              if (reason == DLL_PROCESS_ATTACH) {
+                  DisableThreadLibraryCalls(hModule);
+                  CreateThread(nullptr, 0, MainThread, nullptr, 0, nullptr);
+              }
+              return TRUE;
+          }
+          '@
+          Set-Content dllmain.cpp $dllCode
+          cl /O2 /LD dllmain.cpp minhook/src/*.c minhook/src/hde/*.c /Iminhook/include /Fe:out\Cobalt.dll
 
       - name: Build Suspended Launcher-Injector
         shell: powershell
         run: |
-          New-Item -ItemType Directory -Force -Path out
           $code = @'
           #include <windows.h>
           #include <string>
@@ -53,8 +100,6 @@ jobs:
           '@
           Set-Content injector.cpp $code
           cl /O2 injector.cpp /Fe:out\Injector.exe
-          $dll = Get-ChildItem -Path Starfall -Recurse -Filter *.dll | Where-Object { $_.Name -like "*Starfall*" } | Select-Object -First 1
-          Copy-Item $dll.FullName out\Cobalt.dll
 
       - name: Upload Bypass Files
         uses: actions/upload-artifact@v4
