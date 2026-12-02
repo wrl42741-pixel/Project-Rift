@@ -7,26 +7,25 @@ jobs:
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Clone Sinum
+      - name: Clone Starfall
         shell: powershell
         run: |
-          $u = "https://github" + ".com/Milxnor/Sinum.git"
-          git clone $u
+          $u = "https://github" + ".com/Milxnor/Starfall.git"
+          git clone --recursive $u
 
-      - name: Configure Sinum URL and Port
+      - name: Configure Starfall for 127.0.0.1:3551
         shell: powershell
         run: |
-          Get-ChildItem -Path Sinum -Recurse -Include *.cpp,*.h | ForEach-Object {
+          Get-ChildItem -Path Starfall -Recurse -Include *.cpp,*.h | ForEach-Object {
             $c = Get-Content $_.FullName -Raw
-            $c = $c -replace '3551', '8080'
             $c = $c -replace 'https://', 'http://'
             Set-Content $_.FullName $c
           }
 
-      - name: Build Sinum DLL
+      - name: Build Starfall DLL
         shell: powershell
         run: |
-          $proj = Get-ChildItem -Path Sinum -Recurse -Include *.sln,*.vcxproj | Select-Object -First 1
+          $proj = Get-ChildItem -Path Starfall -Recurse -Include *.sln,*.vcxproj | Select-Object -First 1
           msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64
 
       - name: Build Suspended Launcher-Injector
@@ -54,7 +53,7 @@ jobs:
           '@
           Set-Content injector.cpp $code
           cl /O2 injector.cpp /Fe:out\Injector.exe
-          $dll = Get-ChildItem -Path Sinum -Recurse -Filter *.dll | Select-Object -First 1
+          $dll = Get-ChildItem -Path Starfall -Recurse -Filter *.dll | Where-Object { $_.Name -like "*Starfall*" } | Select-Object -First 1
           Copy-Item $dll.FullName out\Cobalt.dll
 
       - name: Upload Bypass Files
