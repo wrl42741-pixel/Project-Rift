@@ -5,7 +5,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Clone Sinum
-        run: git clone https://github.com/Milxnor/Sinum.git
+        run: git clone https://github.com
 
       - name: Configure Sinum for local backend
         shell: powershell
@@ -19,7 +19,8 @@ jobs:
       - name: Build Sinum DLL
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS_PATH=%%i
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
           for /r Sinum %%f in (*.sln) do msbuild "%%f" /p:Configuration=Release /p:Platform=x64
 
       - name: Build Simple CLI Injector
@@ -47,7 +48,8 @@ jobs:
       - name: Compile Injector and Package
         shell: cmd
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS_PATH=%%i
+          call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat"
           cl /O2 injector.cpp /Fe:out\Injector.exe
           for /r Sinum %%f in (*.dll) do copy "%%f" out\Cobalt.dll
 
