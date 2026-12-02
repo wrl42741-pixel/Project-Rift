@@ -9,8 +9,7 @@ jobs:
 
       - name: Configure Sinum for local backend
         shell: powershell
-        shell: cmd
-      run: |
+        run: |
           Get-ChildItem -Path Sinum -Recurse -Include *.cpp,*.h | ForEach-Object {
             $c = Get-Content $_.FullName -Raw
             $c = $c -replace 'http://127\.0\.0\.1:3551', 'http://127.0.0.1:8080'
@@ -19,14 +18,13 @@ jobs:
 
       - name: Build Sinum DLL
         shell: cmd
-      run: |
+        run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          msbuild Sinum\Sinum.sln /p:Configuration=Release /p:Platform=x64
+          for /r Sinum %%f in (*.sln) do msbuild "%%f" /p:Configuration=Release /p:Platform=x64
 
       - name: Build Simple CLI Injector
         shell: powershell
-        shell: cmd
-      run: |
+        run: |
           New-Item -ItemType Directory -Force -Path out
           $injCode = @'
           #include <windows.h>
@@ -45,10 +43,13 @@ jobs:
           }
           '@
           Set-Content injector.cpp $injCode
+
+      - name: Compile Injector and Package
+        shell: cmd
+        run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cl /O2 injector.cpp /Fe:out\Injector.exe
-          $dll = Get-ChildItem -Path Sinum -Recurse -Filter *.dll | Select-Object -First 1
-          Copy-Item $dll.FullName out\Cobalt.dll
+          for /r Sinum %%f in (*.dll) do copy "%%f" out\Cobalt.dll
 
       - name: Upload Bypass Files
         uses: actions/upload-artifact@v4
