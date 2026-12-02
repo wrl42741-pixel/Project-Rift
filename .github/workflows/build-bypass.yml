@@ -1,0 +1,54 @@
+name: Build 22.40 Bypass DLL and Injector
+on: [push]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Clone Sinum
+        run: git clone https://github.com
+
+      - name: Configure Sinum for local backend
+        shell: powershell
+        run: |
+          Get-ChildItem -Path Sinum -Recurse -Include *.cpp,*.h | ForEach-Object {
+            $c = Get-Content $_.FullName -Raw
+            $c = $c -replace 'http://127\.0\.0\.1:3551', 'http://127.0.0.1:8080'
+            Set-Content $_.FullName $c
+          }
+
+      - name: Build Sinum DLL
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          msbuild Sinum\Sinum.sln /p:Configuration=Release /p:Platform=x64
+
+      - name: Build Simple CLI Injector
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path out
+          $injCode = @'
+          #include <windows.h>
+          #include <stdlib.h>
+          int main(int argc, char** argv) {
+              if (argc < 3) return 1;
+              DWORD pid = atoi(argv[1]);
+              HANDLE hProc = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
+              if (!hProc) return 1;
+              void* loc = VirtualAllocEx(hProc, 0, strlen(argv[2]) + 1, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+              WriteProcessMemory(hProc, loc, argv[2], strlen(argv[2]) + 1, 0);
+              HANDLE hThread = CreateRemoteThread(hProc, 0, 0, (LPTHREAD_START_ROUTINE)GetProcAddress(GetModuleHandleA("Kernel32.dll"), "LoadLibraryA"), loc, 0, 0);
+              if (hThread) { WaitForSingleObject(hThread, 5000); CloseHandle(hThread); }
+              CloseHandle(hProc);
+              return 0;
+          }
+          '@
+          Set-Content injector.cpp $injCode
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /O2 injector.cpp /Fe:out\Injector.exe
+          $dll = Get-ChildItem -Path Sinum -Recurse -Filter *.dll | Select-Object -First 1
+          Copy-Item $dll.FullName out\Cobalt.dll
+
+      - name: Upload Bypass Files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bypass-22.40-Files
+          path: out\*
