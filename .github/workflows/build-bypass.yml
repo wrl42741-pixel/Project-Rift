@@ -24,7 +24,10 @@ jobs:
           }
 
       - name: Build Sinum DLL
-        run: msbuild Sinum\Sinum.sln /p:Configuration=Release /p:Platform=x64
+        shell: powershell
+        run: |
+          $proj = Get-ChildItem -Path Sinum -Recurse -Include *.sln,*.vcxproj | Select-Object -First 1
+          msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64
 
       - name: Build Suspended Launcher-Injector
         shell: powershell
