@@ -295,7 +295,7 @@ ipcMain.handle("launch-fortnite", async (_event, buildPath, username) => {
   if (game.pid && fsSync.existsSync(injectorExe) && foundDll) {
     setTimeout(() => {
       execFile(injectorExe, [game.pid.toString(), foundDll]);
-    }, 2000);
+    }, 200);
   }
 
   return { launched: true, pid: game.pid };
