@@ -9,7 +9,8 @@ jobs:
 
       - name: Configure Sinum for local backend
         shell: powershell
-        run: |
+        shell: cmd
+      run: |
           Get-ChildItem -Path Sinum -Recurse -Include *.cpp,*.h | ForEach-Object {
             $c = Get-Content $_.FullName -Raw
             $c = $c -replace 'http://127\.0\.0\.1:3551', 'http://127.0.0.1:8080'
@@ -17,13 +18,15 @@ jobs:
           }
 
       - name: Build Sinum DLL
-        run: |
+        shell: cmd
+      run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           msbuild Sinum\Sinum.sln /p:Configuration=Release /p:Platform=x64
 
       - name: Build Simple CLI Injector
         shell: powershell
-        run: |
+        shell: cmd
+      run: |
           New-Item -ItemType Directory -Force -Path out
           $injCode = @'
           #include <windows.h>
