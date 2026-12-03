@@ -7,33 +7,100 @@ jobs:
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Clone Tellurium
+      - name: Clone MinHook
         shell: powershell
         run: |
-          $u = "https://github" + ".com/NotTacs/Tellurium.git"
-          git clone --recursive $u
+          $u = "https://github" + ".com/TsudaKageyu/minhook.git"
+          git clone $u
 
-      - name: Configure Tellurium for 127.0.0.1:3551
-        shell: powershell
-        run: |
-          Get-ChildItem -Path Tellurium -Recurse -Include *.cpp,*.h | ForEach-Object {
-            $c = Get-Content $_.FullName -Raw
-            $c = $c -replace 'https://', 'http://'
-            Set-Content $_.FullName $c
-          }
-
-      - name: Build Tellurium DLL
-        shell: powershell
-        run: |
-          $proj = Get-ChildItem -Path Tellurium -Recurse -Include *.sln,*.vcxproj | Select-Object -First 1
-          msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64
-
-      - name: Package DLL
+      - name: Build Pattern-Scan Redirect DLL
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force -Path out
-          $dll = Get-ChildItem -Path Tellurium -Recurse -Filter *.dll | Where-Object { $_.Name -like "*Tellurium*" -or $_.Name -like "*Cobalt*" } | Select-Object -First 1
-          Copy-Item $dll.FullName out\Cobalt.dll
+          $dllCode = @'
+          #include <windows.h>
+          #include <psapi.h>
+          #include <string>
+          #include <vector>
+          #include "minhook/include/MinHook.h"
+
+          typedef int (*curl_easy_setopt_t)(void* curl, int option, ...);
+          curl_easy_setopt_t orig_curl_easy_setopt = nullptr;
+
+          int hook_curl_easy_setopt(void* curl, int option, void* param) {
+              if (option == 10002 && param) {
+                  std::string url((const char*)param);
+                  if (url.find("epicgames") != std::string::npos) {
+                      size_t pos = url.find("://");
+                      if (pos != std::string::npos) {
+                          size_t pathPos = url.find('/', pos + 3);
+                          std::string path = (pathPos != std::string::npos) ? url.substr(pathPos) : "/";
+                          std::string newUrl = "http://127.0.0.1:3551" + path;
+                          return orig_curl_easy_setopt(curl, option, _strdup(newUrl.c_str()));
+                      }
+                  }
+              }
+              if (option == 64 || option == 81) {
+                  return orig_curl_easy_setopt(curl, option, 0L);
+              }
+              return orig_curl_easy_setopt(curl, option, param);
+          }
+
+          void* PatternScan(HMODULE mod, const char* pattern, const char* mask) {
+              MODULEINFO info;
+              if (!GetModuleInformation(GetCurrentProcess(), mod, &info, sizeof(info))) return nullptr;
+              uintptr_t base = (uintptr_t)info.lpBaseOfDll;
+              size_t size = info.SizeOfImage;
+              size_t len = strlen(mask);
+              for (size_t i = 0; i < size - len; i++) {
+                  bool found = true;
+                  for (size_t j = 0; j < len; j++) {
+                      if (mask[j] != '?' && pattern[j] != *(char*)(base + i + j)) {
+                          found = false;
+                          break;
+                      }
+                  }
+                  if (found) return (void*)(base + i);
+              }
+              return nullptr;
+          }
+
+          DWORD WINAPI MainThread(LPVOID) {
+              MH_Initialize();
+              HMODULE mainMod = GetModuleHandleA(NULL);
+              void* curlAddr = PatternScan(mainMod, "\x89\x54\x24\x10\x4C\x89\x44\x24\x18\x4C\x89\x4C\x24\x20\x48\x83\xEC\x28\x48\x85\xC9", "xxxxxxxxxxxxxxxxxxxxx");
+              if (!curlAddr) {
+                  curlAddr = PatternScan(mainMod, "\x48\x89\x5C\x24\x08\x48\x89\x6C\x24\x10\x48\x89\x74\x24\x18\x57\x48\x83\xEC\x30\x33\xED\x49\x8B\xF0\x48\x8B\xD9", "xxxxxxxxxxxxxxxxxxxxxxxxxxxx");
+              }
+              if (curlAddr) {
+                  MH_CreateHook(curlAddr, &hook_curl_easy_setopt, reinterpret_cast<LPVOID*>(&orig_curl_easy_setopt));
+                  MH_EnableHook(curlAddr);
+              }
+              for (int i = 0; i < 40; i++) {
+                  HMODULE eos = GetModuleHandleA("EOSSDK-Win64-Shipping.dll");
+                  if (eos) {
+                      void* eosCurl = (void*)GetProcAddress(eos, "curl_easy_setopt");
+                      if (eosCurl && !orig_curl_easy_setopt) {
+                          MH_CreateHook(eosCurl, &hook_curl_easy_setopt, reinterpret_cast<LPVOID*>(&orig_curl_easy_setopt));
+                          MH_EnableHook(eosCurl);
+                      }
+                      break;
+                  }
+                  Sleep(250);
+              }
+              return 0;
+          }
+
+          BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID) {
+              if (reason == DLL_PROCESS_ATTACH) {
+                  DisableThreadLibraryCalls(hModule);
+                  CreateThread(nullptr, 0, MainThread, nullptr, 0, nullptr);
+              }
+              return TRUE;
+          }
+          '@
+          Set-Content dllmain.cpp $dllCode
+          cl /O2 /LD dllmain.cpp minhook/src/*.c minhook/src/hde/*.c /Iminhook/include Psapi.lib /Fe:out\Cobalt.dll
 
       - name: Upload Bypass Files
         uses: actions/upload-artifact@v4
