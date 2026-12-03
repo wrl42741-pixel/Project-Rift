@@ -1,4 +1,4 @@
-name: Build 22.40 Bypass DLL and Injector
+name: Build 21.51 Pattern-Scan Bypass DLL
 on: [push]
 jobs:
   build:
@@ -7,102 +7,36 @@ jobs:
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Clone MinHook
+      - name: Clone Tellurium
         shell: powershell
         run: |
-          $u = "https://github" + ".com/TsudaKageyu/minhook.git"
-          git clone $u
+          $u = "https://github" + ".com/NotTacs/Tellurium.git"
+          git clone --recursive $u
 
-      - name: Build Custom EOS + Curl Redirect DLL (Port 3551)
+      - name: Configure Tellurium for 127.0.0.1:3551
+        shell: powershell
+        run: |
+          Get-ChildItem -Path Tellurium -Recurse -Include *.cpp,*.h | ForEach-Object {
+            $c = Get-Content $_.FullName -Raw
+            $c = $c -replace 'https://', 'http://'
+            Set-Content $_.FullName $c
+          }
+
+      - name: Build Tellurium DLL
+        shell: powershell
+        run: |
+          $proj = Get-ChildItem -Path Tellurium -Recurse -Include *.sln,*.vcxproj | Select-Object -First 1
+          msbuild $proj.FullName /p:Configuration=Release /p:Platform=x64
+
+      - name: Package DLL
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force -Path out
-          $dllCode = @'
-          #include <windows.h>
-          #include <string>
-          #include <regex>
-          #include "minhook/include/MinHook.h"
-
-          typedef int (*curl_easy_setopt_t)(void* curl, int option, ...);
-          curl_easy_setopt_t orig_curl_easy_setopt = nullptr;
-
-          int hook_curl_easy_setopt(void* curl, int option, void* param) {
-              if (option == 10002 && param) {
-                  std::string url((const char*)param);
-                  if (url.find("epicgames") != std::string::npos || url.find("://epicgames.com") != std::string::npos) {
-                      size_t pos = url.find("://");
-                      if (pos != std::string::npos) {
-                          size_t pathPos = url.find('/', pos + 3);
-                          std::string path = (pathPos != std::string::npos) ? url.substr(pathPos) : "/";
-                          std::string newUrl = "http://127.0.0.1:3551" + path;
-                          return orig_curl_easy_setopt(curl, option, _strdup(newUrl.c_str()));
-                      }
-                  }
-              }
-              if (option == 64 || option == 81) {
-                  return orig_curl_easy_setopt(curl, option, 0L);
-              }
-              return orig_curl_easy_setopt(curl, option, param);
-          }
-
-          void HookModule(const char* modName) {
-              HMODULE hMod = GetModuleHandleA(modName);
-              if (!hMod) return;
-              void* addr = (void*)GetProcAddress(hMod, "curl_easy_setopt");
-              if (addr) {
-                  MH_CreateHook(addr, &hook_curl_easy_setopt, reinterpret_cast<LPVOID*>(&orig_curl_easy_setopt));
-                  MH_EnableHook(addr);
-              }
-          }
-
-          DWORD WINAPI MainThread(LPVOID) {
-              MH_Initialize();
-              for (int i = 0; i < 60; i++) {
-                  HookModule(NULL);
-                  HookModule("EOSSDK-Win64-Shipping.dll");
-                  Sleep(250);
-              }
-              return 0;
-          }
-
-          BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID) {
-              if (reason == DLL_PROCESS_ATTACH) {
-                  DisableThreadLibraryCalls(hModule);
-                  CreateThread(nullptr, 0, MainThread, nullptr, 0, nullptr);
-              }
-              return TRUE;
-          }
-          '@
-          Set-Content dllmain.cpp $dllCode
-          cl /O2 /LD dllmain.cpp minhook/src/*.c minhook/src/hde/*.c /Iminhook/include /Fe:out\Cobalt.dll
-
-      - name: Build Suspended Launcher-Injector
-        shell: powershell
-        run: |
-          $code = @'
-          #include <windows.h>
-          #include <string>
-          int main(int argc, char** argv) {
-              if (argc < 3) return 1;
-              STARTUPINFOA si = { sizeof(si) };
-              PROCESS_INFORMATION pi;
-              std::string cmd = std::string("\"") + argv[1] + "\" -epicapp=Fortnite -epicenv=Prod -epiclocale=en-us -epicportal -noeac -fromfl=be -fltoken=h1cdhchd10150221h130eB56 -skippatchcheck -AUTH_LOGIN=paradox@project.com -AUTH_PASSWORD=paradox -AUTH_TYPE=epic";
-              if (!CreateProcessA(NULL, (LPSTR)cmd.c_str(), NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &si, &pi)) return 1;
-              void* loc = VirtualAllocEx(pi.hProcess, 0, strlen(argv[2]) + 1, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-              WriteProcessMemory(pi.hProcess, loc, argv[2], strlen(argv[2]) + 1, 0);
-              HANDLE hThread = CreateRemoteThread(pi.hProcess, 0, 0, (LPTHREAD_START_ROUTINE)GetProcAddress(GetModuleHandleA("Kernel32.dll"), "LoadLibraryA"), loc, 0, 0);
-              if (hThread) { WaitForSingleObject(hThread, 5000); CloseHandle(hThread); }
-              ResumeThread(pi.hThread);
-              CloseHandle(pi.hThread);
-              CloseHandle(pi.hProcess);
-              return 0;
-          }
-          '@
-          Set-Content injector.cpp $code
-          cl /O2 injector.cpp /Fe:out\Injector.exe
+          $dll = Get-ChildItem -Path Tellurium -Recurse -Filter *.dll | Where-Object { $_.Name -like "*Tellurium*" -or $_.Name -like "*Cobalt*" } | Select-Object -First 1
+          Copy-Item $dll.FullName out\Cobalt.dll
 
       - name: Upload Bypass Files
         uses: actions/upload-artifact@v4
         with:
-          name: Bypass-22.40-Files
+          name: Bypass-21.51-Files
           path: out\*
