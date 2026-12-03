@@ -1,4 +1,4 @@
-name: Build 21.51 Pattern-Scan Bypass DLL
+name: Build 21.51 EOS+Main Pattern-Scan DLL
 on: [push]
 jobs:
   build:
@@ -13,7 +13,7 @@ jobs:
           $u = "https://github" + ".com/TsudaKageyu/minhook.git"
           git clone $u
 
-      - name: Build Pattern-Scan Redirect DLL
+      - name: Build Full EOS + Game Redirect DLL
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force -Path out
@@ -21,72 +21,86 @@ jobs:
           #include <windows.h>
           #include <psapi.h>
           #include <string>
-          #include <vector>
           #include "minhook/include/MinHook.h"
 
           typedef int (*curl_easy_setopt_t)(void* curl, int option, ...);
-          curl_easy_setopt_t orig_curl_easy_setopt = nullptr;
+          curl_easy_setopt_t orig_main_curl = nullptr;
+          curl_easy_setopt_t orig_eos_curl = nullptr;
 
-          int hook_curl_easy_setopt(void* curl, int option, void* param) {
-              if (option == 10002 && param) {
-                  std::string url((const char*)param);
-                  if (url.find("epicgames") != std::string::npos) {
-                      size_t pos = url.find("://");
-                      if (pos != std::string::npos) {
-                          size_t pathPos = url.find('/', pos + 3);
-                          std::string path = (pathPos != std::string::npos) ? url.substr(pathPos) : "/";
-                          std::string newUrl = "http://127.0.0.1:3551" + path;
-                          return orig_curl_easy_setopt(curl, option, _strdup(newUrl.c_str()));
-                      }
+          std::string RewriteUrl(const char* rawUrl) {
+              std::string url(rawUrl);
+              if (url.find("epicgames") != std::string::npos) {
+                  size_t pos = url.find("://");
+                  if (pos != std::string::npos) {
+                      size_t pathPos = url.find('/', pos + 3);
+                      std::string path = (pathPos != std::string::npos) ? url.substr(pathPos) : "/";
+                      return "http://127.0.0.1:3551" + path;
                   }
               }
-              if (option == 64 || option == 81) {
-                  return orig_curl_easy_setopt(curl, option, 0L);
-              }
-              return orig_curl_easy_setopt(curl, option, param);
+              return "";
           }
 
-          void* PatternScan(HMODULE mod, const char* pattern, const char* mask) {
+          int hook_main_curl(void* curl, int option, void* param) {
+              if (option == 10002 && param) {
+                  std::string u = RewriteUrl((const char*)param);
+                  if (!u.empty()) return orig_main_curl(curl, option, _strdup(u.c_str()));
+              }
+              if (option == 64 || option == 81) return orig_main_curl(curl, option, 0L);
+              return orig_main_curl(curl, option, param);
+          }
+
+          int hook_eos_curl(void* curl, int option, void* param) {
+              if (option == 10002 && param) {
+                  std::string u = RewriteUrl((const char*)param);
+                  if (!u.empty()) return orig_eos_curl(curl, option, _strdup(u.c_str()));
+              }
+              if (option == 64 || option == 81) return orig_eos_curl(curl, option, 0L);
+              return orig_eos_curl(curl, option, param);
+          }
+
+          void* ScanModule(HMODULE mod) {
+              if (!mod) return nullptr;
               MODULEINFO info;
               if (!GetModuleInformation(GetCurrentProcess(), mod, &info, sizeof(info))) return nullptr;
               uintptr_t base = (uintptr_t)info.lpBaseOfDll;
               size_t size = info.SizeOfImage;
-              size_t len = strlen(mask);
-              for (size_t i = 0; i < size - len; i++) {
-                  bool found = true;
-                  for (size_t j = 0; j < len; j++) {
-                      if (mask[j] != '?' && pattern[j] != *(char*)(base + i + j)) {
-                          found = false;
-                          break;
+              const char* pats[] = {
+                  "\x89\x54\x24\x10\x4C\x89\x44\x24\x18\x4C\x89\x4C\x24\x20\x48\x83\xEC\x28\x48\x85\xC9",
+                  "\x48\x89\x5C\x24\x08\x48\x89\x6C\x24\x10\x48\x89\x74\x24\x18\x57\x48\x83\xEC\x30\x33\xED\x49\x8B\xF0\x48\x8B\xD9"
+              };
+              const char* masks[] = { "xxxxxxxxxxxxxxxxxxxxx", "xxxxxxxxxxxxxxxxxxxxxxxxxxxx" };
+              for (int p = 0; p < 2; p++) {
+                  size_t len = strlen(masks[p]);
+                  for (size_t i = 0; i < size - len; i++) {
+                      bool ok = true;
+                      for (size_t j = 0; j < len; j++) {
+                          if (pats[p][j] != *(char*)(base + i + j)) { ok = false; break; }
                       }
+                      if (ok) return (void*)(base + i);
                   }
-                  if (found) return (void*)(base + i);
               }
               return nullptr;
           }
 
           DWORD WINAPI MainThread(LPVOID) {
               MH_Initialize();
-              HMODULE mainMod = GetModuleHandleA(NULL);
-              void* curlAddr = PatternScan(mainMod, "\x89\x54\x24\x10\x4C\x89\x44\x24\x18\x4C\x89\x4C\x24\x20\x48\x83\xEC\x28\x48\x85\xC9", "xxxxxxxxxxxxxxxxxxxxx");
-              if (!curlAddr) {
-                  curlAddr = PatternScan(mainMod, "\x48\x89\x5C\x24\x08\x48\x89\x6C\x24\x10\x48\x89\x74\x24\x18\x57\x48\x83\xEC\x30\x33\xED\x49\x8B\xF0\x48\x8B\xD9", "xxxxxxxxxxxxxxxxxxxxxxxxxxxx");
+              void* mAddr = ScanModule(GetModuleHandleA(NULL));
+              if (mAddr) {
+                  MH_CreateHook(mAddr, &hook_main_curl, reinterpret_cast<LPVOID*>(&orig_main_curl));
+                  MH_EnableHook(mAddr);
               }
-              if (curlAddr) {
-                  MH_CreateHook(curlAddr, &hook_curl_easy_setopt, reinterpret_cast<LPVOID*>(&orig_curl_easy_setopt));
-                  MH_EnableHook(curlAddr);
-              }
-              for (int i = 0; i < 40; i++) {
+              for (int i = 0; i < 60; i++) {
                   HMODULE eos = GetModuleHandleA("EOSSDK-Win64-Shipping.dll");
                   if (eos) {
-                      void* eosCurl = (void*)GetProcAddress(eos, "curl_easy_setopt");
-                      if (eosCurl && !orig_curl_easy_setopt) {
-                          MH_CreateHook(eosCurl, &hook_curl_easy_setopt, reinterpret_cast<LPVOID*>(&orig_curl_easy_setopt));
-                          MH_EnableHook(eosCurl);
+                      void* eAddr = (void*)GetProcAddress(eos, "curl_easy_setopt");
+                      if (!eAddr) eAddr = ScanModule(eos);
+                      if (eAddr) {
+                          MH_CreateHook(eAddr, &hook_eos_curl, reinterpret_cast<LPVOID*>(&orig_eos_curl));
+                          MH_EnableHook(eAddr);
                       }
                       break;
                   }
-                  Sleep(250);
+                  Sleep(200);
               }
               return 0;
           }
